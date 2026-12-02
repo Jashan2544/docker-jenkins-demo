@@ -1,5 +1,9 @@
-def run(String cmd, boolean ignoreErrors = false) {
-    int rc = isUnix() ? sh(script: cmd, returnStatus: true) : bat(script: cmd, returnStatus: true)
+```groovy
+def runCmd(String cmd, boolean ignoreErrors = false) {
+    int rc = isUnix() ?
+        sh(script: cmd, returnStatus: true) :
+        bat(script: cmd, returnStatus: true)
+
     if (rc != 0 && !ignoreErrors) {
         error("Command failed: ${cmd}")
     }
@@ -14,6 +18,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -22,29 +27,32 @@ pipeline {
 
         stage('Build Image') {
             steps {
-                run("docker build -t ${IMAGE}:${TAG} -t ${IMAGE}:latest .")
+                runCmd("docker build -t ${IMAGE}:${TAG} -t ${IMAGE}:latest .")
             }
         }
 
         stage('Push Image') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DH_USER',
-                    passwordVariable: 'DH_PASS'
-                )]) {
-                    run("docker login -u ${DH_USER} -p ${DH_PASS}")
-                    run("docker push ${IMAGE}:${TAG}")
-                    run("docker push ${IMAGE}:latest")
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DH_USER',
+                        passwordVariable: 'DH_PASS'
+                    )
+                ]) {
+                    runCmd("docker login -u ${DH_USER} -p ${DH_PASS}")
+                    runCmd("docker push ${IMAGE}:${TAG}")
+                    runCmd("docker push ${IMAGE}:latest")
                 }
             }
         }
 
         stage('Deploy') {
             steps {
-                run("docker rm -f devops-web", true)
-                run("docker run -d --name devops-web -p 8081:80 ${IMAGE}:${TAG}")
+                runCmd("docker rm -f devops-web", true)
+                runCmd("docker run -d --name devops-web -p 8081:80 ${IMAGE}:${TAG}")
             }
         }
     }
 }
+```
