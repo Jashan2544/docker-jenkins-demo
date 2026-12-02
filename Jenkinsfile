@@ -1,4 +1,4 @@
-```groovy
+
 def runCmd(String cmd, boolean ignoreErrors = false) {
     int rc = isUnix() ?
         sh(script: cmd, returnStatus: true) :
